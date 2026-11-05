@@ -3,6 +3,7 @@ module
 public import ConLeche.SetTheory.Derive.Rec
 public import ConLeche.SetTheory.Derive.Quot
 public import ConLeche.SetTheory.Derive.Tg
+public import ConLeche.SetModel.Iter
 public import ConLeche.SetModel.UnionRec
 
 public section
@@ -302,5 +303,205 @@ example {b : V} (ha : (pt : V) ∈ˢ (unitSet : V)) (hb : b ∈ˢ qclass (unitSe
       rw [mem_unitSet_iff] at ha' hb'
       rw [ha', hb'])
     ha hb
+
+/-! ## The definable selector graph `recGraphF`
+
+At `G = graphAppF (testS V) unitSet` (the definable graph of
+`app (testS V)` over `unitSet`, with `app G pt = unitSet = {pt}`),
+`recGraphF G unitSet` is the singleton `{kpair pt pt}`: a member of
+`piSetAppNF G unitSet` whose application at `pt` is `pt` — the
+first-order twin of `graph (fun j => recSel G j) unitSet`. -/
+
+/-- Single-valuedness of `graphAppF (testS V) unitSet` on `unitSet`. -/
+theorem testGraphF_single : ∀ j, j ∈ˢ (unitSet : V) →
+    ∃ y, y ∈ˢ app (graphAppF (testS V) unitSet) j ∧
+      ∀ z, z ∈ˢ app (graphAppF (testS V) unitSet) j → z = y := by
+  intro j hj
+  rw [mem_unitSet_iff] at hj
+  subst hj
+  refine ⟨pt, ?_, fun z hz => ?_⟩
+  · rw [app_graphAppF pt_mem_unitSet, app_testS_pt]
+    exact pt_mem_unitSet
+  · rw [app_graphAppF pt_mem_unitSet, app_testS_pt, mem_unitSet_iff] at hz
+    exact hz
+
+theorem app_testGraphF_pt : app (graphAppF (testS V) unitSet) pt = (unitSet : V) := by
+  rw [app_graphAppF pt_mem_unitSet, app_testS_pt]
+
+example : kpair pt pt ∈ˢ recGraphF (graphAppF (testS V) unitSet) (unitSet : V) :=
+  mem_recGraphF_of_single pt_mem_unitSet
+    (by rw [app_testGraphF_pt]; exact pt_mem_unitSet)
+    (fun z hz => by rw [app_testGraphF_pt, mem_unitSet_iff] at hz; exact hz)
+
+example : recGraphF (graphAppF (testS V) unitSet) (unitSet : V) ∈ˢ
+    piSetAppNF (graphAppF (testS V) unitSet) (unitSet : V) :=
+  recGraphF_mem_piSetAppNF testGraphF_single
+
+example : app (recGraphF (graphAppF (testS V) unitSet) (unitSet : V)) pt = (pt : V) :=
+  app_recGraphF_eq testGraphF_single pt_mem_unitSet
+    (by rw [app_testGraphF_pt]; exact pt_mem_unitSet)
+
+example (p : V) : p ∈ˢ recGraphF (graphAppF (testS V) unitSet) (unitSet : V) ↔
+    p = kpair pt pt := by
+  rw [mem_recGraphF]
+  constructor
+  · rintro ⟨-, j, y, hp, hj, hy, -⟩
+    rw [mem_unitSet_iff] at hj
+    subst hj
+    rw [app_testGraphF_pt, mem_unitSet_iff] at hy
+    subst hy
+    exact hp
+  · intro rfl
+    exact ⟨mem_sigmaPairsAppF.mpr ⟨pt, pt_mem_unitSet, pt,
+      by rw [app_testGraphF_pt]; exact pt_mem_unitSet, rfl⟩,
+      pt, pt, rfl, pt_mem_unitSet,
+      by rw [app_testGraphF_pt]; exact pt_mem_unitSet,
+      fun z hz => by rw [app_testGraphF_pt, mem_unitSet_iff] at hz; exact hz⟩
+
+example (hw : w ≠ 0) : recGraphF (graphAppF (testS V) unitSet) (unitSet : V) ∈ˢ (tg w : V) :=
+  (tg_isUniverse hw).recGraphF_mem (empty_mem_tg w)
+    ((tg_isUniverse hw).graphAppF_mem (empty_mem_tg w) (testS_mem_tg hw) (unitSet_mem_tg w))
+    (unitSet_mem_tg w)
+
+/-! ## The definable constant graphs (`constGraphF`, `sigmaConstGraphF`)
+
+`constGraphF c A = {⟨x, c⟩ : x ∈ˢ A}` and `sigmaConstGraphF A D =
+{⟨x, sigmaConstF A x⟩ : x ∈ˢ D}` — the first-order twins of the meta
+constant graphs, with beta, equality, and clause-6 closure, exercised
+over the one-point domain `unitSet`. -/
+
+example : (kpair pt unitSet : V) ∈ˢ constGraphF (unitSet : V) (unitSet : V) :=
+  mem_constGraphF.mpr ⟨pt, pt_mem_unitSet, rfl⟩
+
+example : app (constGraphF (unitSet : V) (unitSet : V)) pt = (unitSet : V) :=
+  app_constGraphF pt_mem_unitSet
+
+example : constGraphF (unitSet : V) (unitSet : V) = graph (fun _ => (unitSet : V)) (unitSet : V) :=
+  constGraphF_eq_graph _ _
+
+example (hw : w ≠ 0) : constGraphF (unitSet : V) (unitSet : V) ∈ˢ (tg w : V) :=
+  (tg_isUniverse hw).constGraphF_mem (empty_mem_tg w) (unitSet_mem_tg w) (unitSet_mem_tg w)
+
+example : (kpair pt (sigmaConstF (unitSet : V) pt) : V) ∈ˢ
+    sigmaConstGraphF (unitSet : V) (unitSet : V) :=
+  mem_sigmaConstGraphF.mpr ⟨pt, pt_mem_unitSet, rfl⟩
+
+example : app (sigmaConstGraphF (unitSet : V) (unitSet : V)) pt = sigmaConstF (unitSet : V) pt :=
+  app_sigmaConstGraphF pt_mem_unitSet
+
+example : sigmaConstGraphF (unitSet : V) (unitSet : V) =
+    graph (fun x => sigmaConstF (unitSet : V) x) (unitSet : V) :=
+  sigmaConstGraphF_eq_graph _ _
+
+example (hw : w ≠ 0) : sigmaConstGraphF (unitSet : V) (unitSet : V) ∈ˢ (tg w : V) :=
+  (tg_isUniverse hw).sigmaConstGraphF_mem (empty_mem_tg w) (unitSet_mem_tg w) (unitSet_mem_tg w)
+
+/-! ## The definable countable union (`natUnionF`) and the natFibre bridges
+
+Over `ω`, `natUnionF (constGraphF c omega)` collects `app (constGraphF c
+omega) d = c` for every `d ∈ˢ omega`, i.e. it is exactly `c`; the meta
+`natUnion (fun _ => c)` is contained via `natUnion_subset_natUnionF`
+(one-sided in general: at nonstandard `c ∈ˢ ω` the junk fibre `empty`
+differs from `app G c`).  On the standard-numeral domain
+`{vnat 0, vnat 1}` the two-sided `sigmaPairs` bridge holds. -/
+
+example (c x : V) : x ∈ˢ Tower.natUnionF (constGraphF c omega) ↔ x ∈ˢ c := by
+  rw [Tower.mem_natUnionF]
+  constructor
+  · rintro ⟨d, hd, hx⟩
+    rw [app_constGraphF hd] at hx
+    exact hx
+  · intro hx
+    exact ⟨vnat 0, vnat_mem_omega 0, by rw [app_constGraphF (vnat_mem_omega 0)]; exact hx⟩
+
+example (c : V) : Tower.natUnion (fun _ => c) ⊆ˢ Tower.natUnionF (constGraphF c omega) :=
+  Tower.natUnion_subset_natUnionF (fun i => app_constGraphF (vnat_mem_omega i))
+
+example (hw : w ≠ 0) : Tower.natUnionF (constGraphF (unitSet : V) omega) ∈ˢ (tg w : V) := by
+  obtain ⟨w', rfl⟩ : ∃ w', w = w' + 1 := ⟨w - 1, by omega⟩
+  exact Tower.natUnionF_mem_tg_pos (Nat.succ_ne_zero w')
+    ((tg_isUniverse (Nat.succ_ne_zero w')).constGraphF_mem (empty_mem_tg _)
+      (unitSet_mem_tg _) (omega_mem_tg_succ w'))
+
+example : sigmaPairs (upair (vnat 0) (vnat 1) : V) (Tower.natFibre (fun _ => (empty : V))) =
+    sigmaPairsAppF (empty : V) (upair (vnat 0) (vnat 1)) :=
+  Tower.sigmaPairs_natFibre_eq_sigmaPairsAppF
+    (fun c hc => by
+      rcases mem_upair.mp hc with rfl | rfl
+      · exact ⟨0, rfl⟩
+      · exact ⟨1, rfl⟩)
+    (fun i => app_empty _)
+
+/-! ## The definable iteration graph (`iterStepGraphF` / `iterGraphF` / `accPathsF`) -/
+
+/-- `sigmaConstF` at the empty base is empty. -/
+theorem sigmaConstF_empty (c : V) : sigmaConstF (empty : V) c = empty := by
+  refine SetTheory.ext fun z => ?_
+  rw [mem_sigmaConstF]
+  constructor
+  · rintro ⟨x, hx, _, _, _⟩
+    exact absurd hx (not_mem_empty x)
+  · intro hz
+    exact absurd hz (not_mem_empty z)
+
+/-- The meta family `unitSet, empty, empty, …` (the `accPathsN empty` shape). -/
+noncomputable def iterF : Nat → V
+  | 0 => unitSet
+  | _ + 1 => empty
+
+theorem iterF_succ (n : Nat) : iterF (n + 1) = sigmaConstF (empty : V) (iterF n) := by
+  show (empty : V) = sigmaConstF (empty : V) (iterF n)
+  rw [sigmaConstF_empty]
+
+theorem iterF_mem_tg1 (n : Nat) : iterF n ∈ˢ power (tg 1 : V) := by
+  rw [mem_power]
+  intro z hz
+  cases n with
+  | zero =>
+      have h0 : iterF 0 = (unitSet : V) := rfl
+      rw [h0, mem_unitSet_iff] at hz
+      rw [hz]
+      exact (tg_isUniverse (Nat.succ_ne_zero 0)).pt_mem (univChain_one_mem_tg_succ 0)
+  | succ n =>
+      have h1 : iterF (n + 1) = (empty : V) := rfl
+      rw [h1] at hz
+      exact absurd hz (not_mem_empty z)
+
+/-- The constant step graph beta-reduces at standard numerals. -/
+example : app (app (Tower.iterStepGraphF (unitSet : V) (tg 1 : V)) (vnat 0)) (unitSet : V) =
+    sigmaConstF (unitSet : V) unitSet :=
+  Tower.app_iterStepGraphF (vnat_mem_omega 0) (unitSet_mem_tg 1)
+
+/-- The iteration graph reads off `iterF` at every standard numeral. -/
+example (n : Nat) : app (Tower.iterGraphF (empty : V) (power (tg 1 : V))) (vnat n) = iterF n :=
+  Tower.iterGraphF_vnat_eq (empty : V) (power (tg 1 : V)) iterF rfl
+    (fun n => iterF_succ n) iterF_mem_tg1 n
+
+example : app (Tower.iterGraphF (empty : V) (power (tg 1 : V))) (vnat 0) = (unitSet : V) :=
+  Tower.iterGraphF_vnat_eq (empty : V) (power (tg 1 : V)) iterF rfl
+    (fun n => iterF_succ n) iterF_mem_tg1 0
+
+example : app (Tower.iterGraphF (empty : V) (power (tg 1 : V))) (vnat 2) = (empty : V) :=
+  Tower.iterGraphF_vnat_eq (empty : V) (power (tg 1 : V)) iterF rfl
+    (fun n => iterF_succ n) iterF_mem_tg1 2
+
+/-- The empty path is in the definable path set. -/
+example : (pt : V) ∈ˢ Tower.accPathsF (unitSet : V) (tg 1 : V) :=
+  Tower.pt_mem_accPathsF _ _
+
+/-- The iteration graph over `ω` stays in `tg 1` (definable induction). -/
+theorem iterGraphF_unitSet_mem_tg1 (c : V) (hc : c ∈ˢ omega) :
+    app (Tower.iterGraphF (unitSet : V) (tg 1 : V)) c ∈ˢ (tg 1 : V) :=
+  Tower.iterGraphF_app_mem (tg_isUniverse (Nat.succ_ne_zero 0)) (empty_mem_tg 1)
+    (unitSet_mem_tg 1) hc
+
+/-- Pair closure of the definable path set over a universe bound. -/
+example : kpair pt pt ∈ˢ Tower.accPathsF (unitSet : V) (tg 1 : V) :=
+  Tower.kpair_mem_accPathsF pt_mem_unitSet (Tower.pt_mem_accPathsF _ _) iterGraphF_unitSet_mem_tg1
+
+/-- `appBoundF` realizes `app G c ∈ˢ U` at a concrete graph. -/
+example : Form.Realize Mem (Form.snoc (Tower.appBoundParam (testS V) (tg 1 : V)) pt)
+    Tower.appBoundF :=
+  Tower.realize_appBoundF.mpr (by rw [app_testS_pt]; exact unitSet_mem_tg 1)
 
 end ConLeche.SetTheory.DefinableAppEx

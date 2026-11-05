@@ -404,6 +404,160 @@ theorem graphAppF_mem_piSet {g A : V} {B : V → V}
   rw [graphAppF_eq]
   exact graph_mem_piSet h
 
+/-- Eta at the definable app-graph: a member of `piSet A B` is the
+definable graph of its own application (the `graphAppF` twin of
+`eq_graph_app_of_mem_piSet`). -/
+theorem eq_graphAppF_of_mem_piSet {A f : V} {B : V → V} (hf : f ∈ˢ piSet A B) :
+    graphAppF f A = f := by
+  rw [graphAppF_eq]
+  exact eq_graph_app_of_mem_piSet hf
+
+/-! ## The raw app-pair product and the functionality-free app function space
+
+`sigmaPairs A (fun j => app S j)` and `piSet A (fun j => app S j)` at an
+arbitrary family graph `S` — not necessarily single-valued on `A`.  The
+pair set is the union of the images `x ↦ kpairImage x (app S x)`, and
+that outer map is a function of `x` outright, so both sets have
+definable (`replF`-only) twins with NO `hfun` hypothesis. -/
+
+/-- Variable map `Fin 3 → Fin 6` reading `kpairEqF'`'s `(x, z, a)` out of
+`(x, y, S, pt, w, z)` as `(z, w, x)`, asserting `w = kpair x z`. -/
+def sigAppKMap : Fin 3 → Fin 6 := fun i =>
+  match i.val with
+  | 0 => ⟨5, by omega⟩
+  | 1 => ⟨4, by omega⟩
+  | _ => ⟨0, by omega⟩
+
+/-- Variable map `Fin 4 → Fin 6` reading `appMemF`'s `(w, g, u, pt)` out of
+`(x, y, S, pt, w, z)` as `(z, S, x, pt)`, asserting `z ∈ˢ app S x`. -/
+def sigAppMMap : Fin 4 → Fin 6 := fun i =>
+  match i.val with
+  | 0 => ⟨5, by omega⟩
+  | 1 => ⟨2, by omega⟩
+  | 2 => ⟨0, by omega⟩
+  | _ => ⟨3, by omega⟩
+
+/-- `y = kpairImage x (app S x)` in the `imageF` convention (variables
+`0 ↦ x`, `1 ↦ y`, parameters `S`, `pt`): `∀ w, w ∈ˢ y ↔ ∃ z, w = kpair x z
+∧ z ∈ˢ app S x`. -/
+def sigAppRelF : Form 4 :=
+  .all (.iff (.mem ⟨4, by omega⟩ ⟨1, by omega⟩)
+    (.ex (.and (Form.relabel sigAppKMap kpairEqF') (Form.relabel sigAppMMap appMemF))))
+
+theorem realize_sigAppRelF {x y S : V} :
+    Form.Realize Mem (Form.cons2 x y (Form.snoc (fun _ => S) (pt : V))) sigAppRelF ↔
+      ∀ w, w ∈ˢ y ↔ ∃ z, w = kpair x z ∧ z ∈ˢ app S x := by
+  have hK : ∀ w z : V,
+      (Form.snoc (Form.snoc (Form.cons2 x y (Form.snoc (fun _ => S) (pt : V))) w) z) ∘ sigAppKMap =
+        Form.cons2 z w (fun _ => x) := by
+    intro w z
+    funext ⟨k, hk⟩
+    have hk2 : k = 0 ∨ k = 1 ∨ k = 2 := by omega
+    rcases hk2 with rfl | rfl | rfl <;> rfl
+  have hM : ∀ w z : V,
+      (Form.snoc (Form.snoc (Form.cons2 x y (Form.snoc (fun _ => S) (pt : V))) w) z) ∘ sigAppMMap =
+        Form.snoc (Form.snoc (Form.snoc (fun _ => z) S) x) (pt : V) := by
+    intro w z
+    funext ⟨k, hk⟩
+    have hk4 : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+    rcases hk4 with rfl | rfl | rfl | rfl <;> rfl
+  simp only [sigAppRelF, Form.realize_all, Form.realize_iff, Form.realize_mem,
+    Form.realize_ex, Form.realize_and, Form.realize_relabel, hK, hM,
+    realize_kpairEqF', realize_appMemF, Form.snoc_mk, Form.cons2]
+  simp
+
+theorem sigAppRelF_eq_kpairImage {x y S : V} :
+    Form.Realize Mem (Form.cons2 x y (Form.snoc (fun _ => S) (pt : V))) sigAppRelF ↔
+      y = kpairImage x (app S x) := by
+  rw [realize_sigAppRelF]
+  constructor
+  · intro h
+    refine SetTheory.ext fun w => ?_
+    rw [h w, mem_kpairImage]
+    constructor
+    · rintro ⟨z, hw, hz⟩; exact ⟨z, hz, hw⟩
+    · rintro ⟨z, hz, hw⟩; exact ⟨z, hw, hz⟩
+  · intro h w
+    rw [h, mem_kpairImage]
+    constructor
+    · rintro ⟨z, hz, hw⟩; exact ⟨z, hw, hz⟩
+    · rintro ⟨z, hw, hz⟩; exact ⟨z, hz, hw⟩
+
+/-- The definable raw app-pair product `{⟨x, y⟩ : x ∈ˢ A, y ∈ˢ app S x}`:
+the first-order twin of `sigmaPairs A (fun j => app S j)`, needing no
+single-valuedness of `S` (the outer map `x ↦ kpairImage x (app S x)` is
+functional outright). -/
+noncomputable def sigmaPairsAppF (S A : V) : V :=
+  sUnion (imageF sigAppRelF (Form.snoc (fun _ => S) (pt : V)) A
+    (fun x _ => ⟨kpairImage x (app S x), sigAppRelF_eq_kpairImage.mpr rfl,
+      fun _ hy => sigAppRelF_eq_kpairImage.mp hy⟩))
+
+theorem mem_sigmaPairsAppF {S A z : V} :
+    z ∈ˢ sigmaPairsAppF S A ↔ ∃ x, x ∈ˢ A ∧ ∃ y, y ∈ˢ app S x ∧ z = kpair x y := by
+  unfold sigmaPairsAppF
+  rw [mem_sUnion]
+  constructor
+  · rintro ⟨s, hs, hz⟩
+    obtain ⟨x, hx, hrel⟩ := (mem_imageF _).mp hs
+    rw [sigAppRelF_eq_kpairImage.mp hrel] at hz
+    obtain ⟨y, hy, rfl⟩ := mem_kpairImage.mp hz
+    exact ⟨x, hx, y, hy, rfl⟩
+  · rintro ⟨x, hx, y, hy, rfl⟩
+    exact ⟨kpairImage x (app S x), (mem_imageF _).mpr ⟨x, hx, sigAppRelF_eq_kpairImage.mpr rfl⟩,
+      mem_kpairImage.mpr ⟨y, hy, rfl⟩⟩
+
+theorem sigmaPairsAppF_eq {S A : V} :
+    sigmaPairsAppF S A = sigmaPairs A (fun j => app S j) := by
+  refine SetTheory.ext fun z => ?_
+  rw [mem_sigmaPairsAppF, mem_sigmaPairs]
+
+/-- Definable app-fibre function space WITHOUT a functionality hypothesis:
+the first-order twin of `piSet A (fun j => app S j)` at any family graph
+`S`. -/
+noncomputable def piSetAppNF (S A : V) : V :=
+  sepF (power (sigmaPairsAppF S A)) piSetF (fun _ => A)
+
+theorem mem_piSetAppNF {S A f : V} :
+    f ∈ˢ piSetAppNF S A ↔ f ⊆ˢ sigmaPairsAppF S A ∧
+      ∀ x, x ∈ˢ A → ∃ y, kpair x y ∈ˢ f ∧ ∀ y', kpair x y' ∈ˢ f → y' = y := by
+  unfold piSetAppNF
+  rw [mem_sepF, mem_power_iff_subset, realize_piSetF]
+
+theorem piSetAppNF_eq_piSet {S A : V} :
+    piSetAppNF S A = piSet A (fun j => app S j) := by
+  unfold piSetAppNF piSet
+  rw [sigmaPairsAppF_eq]
+
+/-- Definable app-pair-product closure (clause 6): the first-order twin of
+`sigmaPairs_mem` at an `app S`-family. -/
+theorem _root_.ConLeche.IsUniverse.sigmaPairsAppF_mem {U S A : V}
+    (hU : IsUniverse (Mem (V := V)) U) (he : (empty : V) ∈ˢ U) (hS : S ∈ˢ U) (hA : A ∈ˢ U) :
+    sigmaPairsAppF S A ∈ˢ U := by
+  unfold sigmaPairsAppF
+  refine hU.sUnion_mem (hU.imageF_mem hA fun x hx y hy => ?_)
+  rw [sigAppRelF_eq_kpairImage.mp hy]
+  exact hU.kpairImage_mem he (hU.transitive hA hx) (hU.app_mem he hS)
+
+/-- Definable functionality-free app function-space closure (clause 6):
+the first-order twin of `piSet_mem` at an `app S`-family. -/
+theorem _root_.ConLeche.IsUniverse.piSetAppNF_mem {U S A : V}
+    (hU : IsUniverse (Mem (V := V)) U) (he : (empty : V) ∈ˢ U) (hS : S ∈ˢ U) (hA : A ∈ˢ U) :
+    piSetAppNF S A ∈ˢ U := by
+  unfold piSetAppNF
+  exact hU.sepF_mem (hU.power_mem (hU.sigmaPairsAppF_mem he hS hA))
+
+/-- Application reading at a functionality-free app function space. -/
+theorem app_mem_of_mem_piSetAppNF {S A f a : V} (hf : f ∈ˢ piSetAppNF S A) (ha : a ∈ˢ A) :
+    app f a ∈ˢ app S a := by
+  rw [piSetAppNF_eq_piSet] at hf
+  exact app_mem_of_mem_piSet hf ha
+
+/-- Extensionality at a functionality-free app function space. -/
+theorem eq_of_mem_piSetAppNF_app_eq {S A f g : V} (hf : f ∈ˢ piSetAppNF S A)
+    (hg : g ∈ˢ piSetAppNF S A) (h : ∀ x, x ∈ˢ A → app f x = app g x) : f = g := by
+  rw [piSetAppNF_eq_piSet] at hf hg
+  exact eq_of_mem_piSet_app_eq hf hg h
+
 /-! ## Attempts at `ω`-recursion -/
 
 /-- Variable map `Fin 3 → Fin 4`, `0 → 2`, `1 → 1`, `2 → 3`
@@ -1357,5 +1511,151 @@ theorem recGraph_app_vsucc (z s : V) {n : V} (hn : n ∈ˢ (omega : V)) :
   natrecF_vsucc z s hn
 
 attribute [irreducible] natrecF
+
+/-! ## The definable selector graph `recGraphF`
+
+The first-order twin of the selector graph `graph (fun j => recSel G j) D`
+(`recSel` is a `Classical.choose`, not first-order expressible): separate
+`sigmaPairsAppF G D` by "`p = kpair j y` with `y` the unique value of
+`app G j`". -/
+
+/-- The parameters `(G, D, pt)` of `recPredF`. -/
+noncomputable def recGraphParam (G D : V) : Fin 3 → V := fun i =>
+  match i.val with
+  | 0 => G
+  | 1 => D
+  | _ => (pt : V)
+
+/-- Variable map `Fin 3 → Fin 6` reading `kpairEqF`'s `(z, x, y)` out of
+`(G, D, pt, p, j, y)` as `(p, j, y)`. -/
+def rgKMap : Fin 3 → Fin 6 := fun i =>
+  match i.val with
+  | 0 => ⟨3, by omega⟩
+  | 1 => ⟨4, by omega⟩
+  | _ => ⟨5, by omega⟩
+
+/-- Variable map `Fin 4 → Fin 6` reading `appMemF`'s `(w, g, u, pt)` out of
+`(G, D, pt, p, j, y)` as `(y, G, j, pt)`. -/
+def rgMMap : Fin 4 → Fin 6 := fun i =>
+  match i.val with
+  | 0 => ⟨5, by omega⟩
+  | 1 => ⟨0, by omega⟩
+  | 2 => ⟨4, by omega⟩
+  | _ => ⟨2, by omega⟩
+
+/-- Variable map `Fin 4 → Fin 7` reading `appMemF`'s `(w, g, u, pt)` out of
+`(G, D, pt, p, j, y, z)` as `(z, G, j, pt)`. -/
+def rgZMap : Fin 4 → Fin 7 := fun i =>
+  match i.val with
+  | 0 => ⟨6, by omega⟩
+  | 1 => ⟨0, by omega⟩
+  | 2 => ⟨4, by omega⟩
+  | _ => ⟨2, by omega⟩
+
+/-- `p = kpair j y` with `j ∈ˢ D` and `y` the unique value of `app G j`
+(variable `3 ↦ p`, parameters `G`, `D`, `pt`). -/
+def recPredF : Form 4 :=
+  .ex (.ex (.and (Form.relabel rgKMap kpairEqF)
+    (.and (.mem ⟨4, by omega⟩ ⟨1, by omega⟩)
+      (.and (Form.relabel rgMMap appMemF)
+        (.all (.imp (Form.relabel rgZMap appMemF) (.equal ⟨6, by omega⟩ ⟨5, by omega⟩)))))))
+
+theorem realize_recPredF {p G D : V} :
+    Form.Realize Mem (Form.snoc (recGraphParam G D) p) recPredF ↔
+      ∃ j y, p = kpair j y ∧ j ∈ˢ D ∧ y ∈ˢ app G j ∧ ∀ z, z ∈ˢ app G j → z = y := by
+  have hK : ∀ j y : V,
+      (Form.snoc (Form.snoc (Form.snoc (recGraphParam G D) p) j) y) ∘ rgKMap =
+        Form.snoc (Form.snoc (fun _ => p) j) y := by
+    intro j y
+    funext ⟨k, hk⟩
+    have hk3 : k = 0 ∨ k = 1 ∨ k = 2 := by omega
+    rcases hk3 with rfl | rfl | rfl <;> rfl
+  have hM : ∀ j y : V,
+      (Form.snoc (Form.snoc (Form.snoc (recGraphParam G D) p) j) y) ∘ rgMMap =
+        Form.snoc (Form.snoc (Form.snoc (fun _ => y) G) j) (pt : V) := by
+    intro j y
+    funext ⟨k, hk⟩
+    have hk4 : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+    rcases hk4 with rfl | rfl | rfl | rfl <;> rfl
+  have hZ : ∀ j y z : V,
+      (Form.snoc (Form.snoc (Form.snoc (Form.snoc (recGraphParam G D) p) j) y) z) ∘ rgZMap =
+        Form.snoc (Form.snoc (Form.snoc (fun _ => z) G) j) (pt : V) := by
+    intro j y z
+    funext ⟨k, hk⟩
+    have hk4 : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+    rcases hk4 with rfl | rfl | rfl | rfl <;> rfl
+  simp only [recPredF, Form.realize_ex, Form.realize_and, Form.realize_mem,
+    Form.realize_all, Form.realize_imp, Form.realize_equal, Form.realize_relabel,
+    hK, hM, hZ, realize_kpairEqF, realize_appMemF, Form.snoc_mk]
+  simp [recGraphParam]
+
+/-- The definable selector graph: the pairs `kpair j y` over `j ∈ˢ D`
+whose second component is the unique value of `app G j` — the
+first-order twin of `graph (fun j => recSel G j) D`. -/
+noncomputable def recGraphF (G D : V) : V :=
+  sepF (sigmaPairsAppF G D) recPredF (recGraphParam G D)
+
+theorem mem_recGraphF {G D p : V} :
+    p ∈ˢ recGraphF G D ↔ p ∈ˢ sigmaPairsAppF G D ∧
+      ∃ j y, p = kpair j y ∧ j ∈ˢ D ∧ y ∈ˢ app G j ∧ ∀ z, z ∈ˢ app G j → z = y := by
+  unfold recGraphF
+  rw [mem_sepF, realize_recPredF]
+
+theorem mem_recGraphF_of_single {G D j y : V} (hj : j ∈ˢ D) (hy : y ∈ˢ app G j)
+    (huniq : ∀ z, z ∈ˢ app G j → z = y) : kpair j y ∈ˢ recGraphF G D :=
+  mem_recGraphF.mpr ⟨mem_sigmaPairsAppF.mpr ⟨j, hj, y, hy, rfl⟩, j, y, rfl, hj, hy, huniq⟩
+
+/-- Under single-valuedness of `G` on `D`, the selector graph is a
+member of the definable function space `piSetAppNF G D`. -/
+theorem recGraphF_mem_piSetAppNF {G D : V}
+    (hS : ∀ j, j ∈ˢ D → ∃ y, y ∈ˢ app G j ∧ ∀ z, z ∈ˢ app G j → z = y) :
+    recGraphF G D ∈ˢ piSetAppNF G D := by
+  rw [mem_piSetAppNF]
+  refine ⟨sepF_subset, fun j hj => ?_⟩
+  obtain ⟨y, hy, huniq⟩ := hS j hj
+  refine ⟨y, mem_recGraphF_of_single hj hy huniq, fun y' hy' => ?_⟩
+  obtain ⟨-, j', y'', hp, -, hy2, -⟩ := mem_recGraphF.mp hy'
+  obtain ⟨rfl, rfl⟩ := kpair_inj hp
+  exact huniq y' hy2
+
+/-- Under single-valuedness, `app (recGraphF G D) j` is the (unique)
+value of `app G j`. -/
+theorem app_recGraphF_eq {G D j v : V}
+    (hS : ∀ j, j ∈ˢ D → ∃ y, y ∈ˢ app G j ∧ ∀ z, z ∈ˢ app G j → z = y)
+    (hj : j ∈ˢ D) (hv : v ∈ˢ app G j) : app (recGraphF G D) j = v := by
+  have hmem := recGraphF_mem_piSetAppNF hS
+  have ha := app_mem_of_mem_piSetAppNF hmem hj
+  obtain ⟨y, hy, huniq⟩ := hS j hj
+  exact (huniq _ ha).trans (huniq _ hv).symm
+
+/-- Definable selector-graph closure (clause 6): the first-order twin of
+`graph_mem` for selector graphs. -/
+theorem _root_.ConLeche.IsUniverse.recGraphF_mem {U G D : V}
+    (hU : IsUniverse (Mem (V := V)) U) (he : (empty : V) ∈ˢ U) (hG : G ∈ˢ U) (hD : D ∈ˢ U) :
+    recGraphF G D ∈ˢ U :=
+  hU.sepF_mem (hU.sigmaPairsAppF_mem he hG hD)
+
+/-! ## Standard-numeral bridge for `natrecF`
+
+At the standard numerals `vnat n` the definable recursion graph agrees
+with any meta family `f : Nat → V` satisfying the same base and step
+equations.  At nonstandard members of `ω` the graph carries junk
+values, so the bridge is one-sided — standard numerals only. -/
+
+/-- If a meta family `f` has base value `z` and step
+`f (n + 1) = app (app s (vnat n)) (f n)`, then the definable recursion
+graph reads off `f` at every standard numeral. -/
+theorem natrecF_vnat_eq (z s : V) (f : Nat → V) (h0 : f 0 = z)
+    (hstep : ∀ n, f (n + 1) = app (app s (vnat n)) (f n)) :
+    ∀ n, natrecF z s (vnat n) = f n := by
+  intro n
+  induction n with
+  | zero =>
+      show natrecF z s (empty : V) = f 0
+      rw [h0]
+      exact natrecF_empty z s
+  | succ n ih =>
+      show natrecF z s (vsucc (vnat n)) = f (n + 1)
+      rw [natrecF_vsucc z s (vnat_mem_omega n), ih, hstep n]
 
 end ConLeche.SetTheory
