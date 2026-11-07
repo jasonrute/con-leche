@@ -6,6 +6,7 @@ public import ConLeche.SetTheory.Derive.Tg
 public import ConLeche.SetModel.Iter
 public import ConLeche.SetModel.UnionRec
 import ConLeche.SetModel.Ops
+import ConLeche.Semantics.Interp
 
 public section
 
@@ -400,11 +401,8 @@ example (hw : w ≠ 0) : sigmaConstGraphF (unitSet : V) (unitSet : V) ∈ˢ (tg 
 /-! ## The definable countable union (`natUnionF`) and the natFibre bridges
 
 Over `ω`, `natUnionF (constGraphF c omega)` collects `app (constGraphF c
-omega) d = c` for every `d ∈ˢ omega`, i.e. it is exactly `c`; the meta
-`natUnion (fun _ => c)` is contained via `natUnion_subset_natUnionF`
-(one-sided in general: at nonstandard `c ∈ˢ ω` the junk fibre `empty`
-differs from `app G c`).  On the standard-numeral domain
-`{vnat 0, vnat 1}` the two-sided `sigmaPairs` bridge holds. -/
+omega) d = c` for every `d ∈ˢ omega`, i.e. it is exactly `c` (the meta
+`natUnion` was retired in stage 26). -/
 
 example (c x : V) : x ∈ˢ Tower.natUnionF (constGraphF c omega) ↔ x ∈ˢ c := by
   rw [Tower.mem_natUnionF]
@@ -415,23 +413,11 @@ example (c x : V) : x ∈ˢ Tower.natUnionF (constGraphF c omega) ↔ x ∈ˢ c 
   · intro hx
     exact ⟨vnat 0, vnat_mem_omega 0, by rw [app_constGraphF (vnat_mem_omega 0)]; exact hx⟩
 
-example (c : V) : Tower.natUnion (fun _ => c) ⊆ˢ Tower.natUnionF (constGraphF c omega) :=
-  Tower.natUnion_subset_natUnionF (fun i => app_constGraphF (vnat_mem_omega i))
-
 example (hw : w ≠ 0) : Tower.natUnionF (constGraphF (unitSet : V) omega) ∈ˢ (tg w : V) := by
   obtain ⟨w', rfl⟩ : ∃ w', w = w' + 1 := ⟨w - 1, by omega⟩
   exact Tower.natUnionF_mem_tg_pos (Nat.succ_ne_zero w')
     ((tg_isUniverse (Nat.succ_ne_zero w')).constGraphF_mem (empty_mem_tg _)
       (unitSet_mem_tg _) (omega_mem_tg_succ w'))
-
-example : sigmaPairs (upair (vnat 0) (vnat 1) : V) (Tower.natFibre (fun _ => (empty : V))) =
-    sigmaPairsAppF (empty : V) (upair (vnat 0) (vnat 1)) :=
-  Tower.sigmaPairs_natFibre_eq_sigmaPairsAppF
-    (fun c hc => by
-      rcases mem_upair.mp hc with rfl | rfl
-      · exact ⟨0, rfl⟩
-      · exact ⟨1, rfl⟩)
-    (fun i => app_empty _)
 
 /-! ## The definable iteration graph (`iterStepGraphF` / `iterGraphF` / `accPathsF`) -/
 
@@ -580,5 +566,52 @@ example : SetModel.piV (omega : V) (fun _ => (univ 0 : V)) ∈ˢ (univ (if 1 = 0
 example : SetModel.piV (unitSet : V) (fun j => app (testS V) j) ∈ˢ (univ (if 1 = 0 then 0 else Nat.max 1 1) : V) :=
   SetModel.piV_mem_univ_app (u := 1) (v := 1) (unitSet_mem_univ 1) fun j hj => by
     rw [mem_unitSet_iff] at hj; subst hj; rw [app_testS_pt]; exact unitSet_mem_univ 1
+
+/-! ## Stage 34: V-codes for the erased syntax -/
+
+example : ConLeche.Semantics.bconstCode (W := V) .nat = kpair (vnat 0) (empty : V) := rfl
+
+example : ConLeche.Semantics.bconstCode (W := V) (.lfpTuple 2) = kpair (vnat 18) (vnat 2) := rfl
+
+example (h : ConLeche.Semantics.bconstCode (W := V) .nat =
+    ConLeche.Semantics.bconstCode (W := V) .natZero) : False :=
+  ConLeche.Term.BConst.noConfusion (ConLeche.Semantics.bconstCode_inj h)
+
+example (k k' : Nat) (h : ConLeche.Semantics.bconstCode (W := V) (.lfpTuple k) =
+    ConLeche.Semantics.bconstCode (W := V) (.lfpTuple k')) : k = k' := by
+  have := ConLeche.Semantics.bconstCode_inj h
+  cases this
+  rfl
+
+example : ConLeche.Semantics.vnatListCode (W := V) [1, 2] =
+    Tower.mkTower [vnat 1, vnat 2] := rfl
+
+example (h : ConLeche.Semantics.vnatListCode (W := V) [1] =
+    ConLeche.Semantics.vnatListCode (W := V) [1, 2]) : False := by
+  have := ConLeche.Semantics.vnatListCode_inj h
+  simp at this
+
+/-! ## Stage 35: V-codes for terms -/
+
+example : ConLeche.Semantics.tmCode (W := V) (.bvar 3) = kpair (vnat 0) (vnat 3) := rfl
+
+example : ConLeche.Semantics.tmCode (W := V) (.const .nat [0, 2]) =
+    kpair (vnat 2) (kpair (kpair (vnat 0) (empty : V)) (Tower.mkTower [vnat 0, vnat 2])) := rfl
+
+example : ConLeche.Semantics.tmCode (W := V) (.app (.bvar 0) .prf) =
+    kpair (vnat 3) (kpair (kpair (vnat 0) (vnat 0)) (kpair (vnat 10) (empty : V))) := rfl
+
+example (h : ConLeche.Semantics.tmCode (W := V) (.bvar 1) =
+    ConLeche.Semantics.tmCode (W := V) (.bvar 2)) : False := by
+  have := ConLeche.Semantics.tmCode_inj _ _ h
+  simp at this
+
+example (h : ConLeche.Semantics.tmCode (W := V) (.bvar 1) =
+    ConLeche.Semantics.tmCode (W := V) (.sort 1)) : False :=
+  ConLeche.Term.Term.noConfusion (ConLeche.Semantics.tmCode_inj _ _ h)
+
+example (t : ConLeche.Term.Term) :
+    ConLeche.Semantics.tmCode (W := V) (.fst t) =
+      kpair (vnat 8) (ConLeche.Semantics.tmCode (W := V) t) := rfl
 
 end ConLeche.SetTheory.DefinableAppEx
