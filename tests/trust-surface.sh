@@ -142,6 +142,18 @@
 #   the gate until a reviewer re-pins it here (the failure prints the new
 #   digest).  The other projects' `lakefile.toml`s (`bridge/`,
 #   `pinners/`) build no part of the binary and are not listed.
+#   ConLeche/Complete/ArithSound.lean  sorry
+#       The in-progress arithmetic-soundness theorem (the second
+#       theorem: an accepted proof of a closed arithmetic statement is
+#       satisfied by the standard model of arithmetic inside the
+#       model of an accepted environment).  `denote_aProp` and
+#       `arith_sound` are still `sorry` while the deep-embedding
+#       soundness is worked through.  Harmless because the module is
+#       a TCB dead end in the parked lane: nothing outside
+#       `ConLeche/Complete/` may import it (`tests/layering.sh`, the
+#       parked clause), and no shipped or proved declaration can
+#       reach the `sorryAx` it introduces.  A `sorry` anywhere else
+#       still fails this gate.
 #
 #   ConLeche/Kernel/Exclusive.lean     unsafe, implemented_by
 #       `withExclusive` (tasks #314, #317) — THE ONE
@@ -267,6 +279,7 @@ ALLOW = {
     'ConLeche/Driver/CheckPool.lean': {'unsafe'},
     'ConLeche/Driver/OwnerParse.lean': {'unsafe'},
     'ConLeche/Challenge.lean':       {'sorry'},
+    'ConLeche/Complete/ArithSound.lean': {'sorry'},
     'ConLeche/Kernel/Expr.lean':     {'computed_field'},
     'ConLeche/Kernel/Name.lean':     {'computed_field'},
     'ConLeche/Kernel/Exclusive.lean': {'unsafe', 'implemented_by'},
