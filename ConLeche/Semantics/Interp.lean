@@ -1,6 +1,7 @@
 module
 
 public import ConLeche.SetModel.Value
+public import ConLeche.Term
 
 @[expose] public section
 
