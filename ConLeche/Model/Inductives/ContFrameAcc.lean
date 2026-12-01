@@ -176,7 +176,7 @@ theorem frameAccOutS_of {M : Name → List Nat → V} (h : LfpClause M D) {w : N
       have hmix' := mixT_mem (G := G) (C := D.carrier ψ (kp p')) (lfpTuple_mem _ _ _ _) hY'
       exact (h.fibre ψ (kp p') (hfit p' p₀' hp') _ hmix' m hm i
         (by rw [← hIs p p' hR' m hGm]; exact hiI) _).mpr ⟨j, fs, hf', rfl⟩
-  have hmain := lfpP_acc_group (O := Occ V) (w := D.w ψ) (kY := D.N)
+  have hmain := lfpP_acc_group_paths (O := Occ V) (w := D.w ψ) (kY := D.N)
     (IsY := fun p => D.idx ψ (kp p)) (Sp := fun p => ∃ p₀, R₀ p p₀) (Rp := R₀)
     (HasP := fun p o => AdmS Q o ∧ HoldsF p o) (G := G)
     (Θ := fun p Y => D.Φ ψ (kp p) (mixT G (D.carrier ψ (kp p)) Y)) (A := A0)
@@ -192,9 +192,18 @@ theorem frameAccOutS_of {M : Name → List Nat → V} (h : LfpClause M D) {w : N
           (fun Y => D.Φ ψ (kp σ) (mixT G (D.carrier ψ (kp σ)) Y)) c = D.carrier ψ (kp σ) c :=
     fun σ σ₀ hr c hc => lfpTuple_mixT (h.closed (hfit σ σ₀ hr)) (h.mono (hfit σ σ₀ hr))
       (h.maps ψ (kp σ) (hfit σ σ₀ hr)) c (hGk c hc) hc
-  refine ⟨fun σ => accPaths (A0 σ), fun σ hw => accPaths_mem hw (hA0 σ hw), fun σ σ' hag => ?_,
+  have hA0p : ∀ σ, SmallAt w (Tower.pathSetF (A0 σ)) := by
+    intro σ hw
+    obtain ⟨w', rfl⟩ : ∃ w', w = w' + 1 := ⟨w - 1, by omega⟩
+    have hU := tg_isUniverse (V := V) (Nat.succ_ne_zero w')
+    exact hU.piSetAppNF_mem (empty_mem_tg _)
+      (hU.constGraphF_mem (empty_mem_tg _)
+        (hU.binUnion_mem (hA0 σ hw) (hA0 σ hw) (hU.unitSet_mem (empty_mem_tg _)))
+        (omega_mem_tg_succ w'))
+      (omega_mem_tg_succ w')
+  refine ⟨fun σ => Tower.pathSetF (A0 σ), hA0p, fun σ σ' hag => ?_,
     fun c hc σ σ₀ hr t ht x hx => ?_⟩
-  · show accPaths (A0 σ) = accPaths (A0 σ')
+  · show Tower.pathSetF (A0 σ) = Tower.pathSetF (A0 σ')
     have : A0 σ = A0 σ' := by
       show finUnion _ _ = finUnion _ _
       congr 1; funext c; congr 1; funext j
