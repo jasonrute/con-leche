@@ -512,8 +512,8 @@
    213    | .axiomDecl cv | .defnDecl cv .. | .thmDecl cv .. | .opaqueDecl cv ..
    214    | .quotDecl _ cv => !andPinNames.contains cv.name
 
-== ConLeche/SetModel/Access.lean#L243
-   243  theorem closed_of_acc (hw : w ≠ 0) (hA : A ∈ˢ (tg w : V)) (hmaps : MapsTuple w k Is Φ)
+== ConLeche/SetModel/Access.lean#L262
+   262  theorem closed_of_acc (hw : w ≠ 0) (hA : A ∈ˢ (tg w : V)) (hmaps : MapsTuple w k Is Φ)
 
 == ConLeche/SetModel/GraphRec.lean#L36-L40
     36  **The theorem** (`GraphRecKit.exu`): the graph has EXACTLY ONE value at
