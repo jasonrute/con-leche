@@ -31,7 +31,7 @@ The main theorem, restated:
 
 It is proved by turning the first-order model into a
 `ConLeche.SetTheory M` instance (`setTheory_of_ZFC_model`) and applying
-`ConLeche.no_False_declaration`; the same instance restates
+`ConLeche.main_no_False`; the same instance restates
 `ConLeche.model_exists` (every accepted environment has a model in `M`).
 
 ## Definable replacement (proved) and the two bridge axioms
@@ -747,21 +747,17 @@ noncomputable def setTheory_of_ZFC_model (M : Type _) [LSet.Structure M] (hZFC :
   univChain_mem n := (Classical.choose_spec (exists_univChain_of_inacc M hInacc)).1 n
   univChain_univ n := (Classical.choose_spec (exists_univChain_of_inacc M hInacc)).2 n
 
-open ConLeche ConLeche.Frontend ConLeche.Cached in
-/-- **The main corollary, restated in first-order ZFC.**  If `M` is a
-first-order model of `ZFC + {n inaccessibles | n ∈ ω}`, then con-leche
-cannot accept a file that declares a theorem of type `False` (in the
+open ConLeche ConLeche.Frontend in
+/-- **The main theorem, restated in first-order ZFC.**  If `M` is a
+first-order model of `ZFC + {n inaccessibles | n ∈ ω}`, then no exit 0 of
+`-- <file>` reads a file that declares a theorem of type `False` (in the
 `jsonWithTheoremFalse` shape). -/
 theorem no_False_declaration_first_order (M : Type _) [LSet.Structure M]
     (hZFC : M ⊨ ZFC) (hInacc : ∀ n, M ⊨ inacc n)
-    (pins : List NatOpPinSet) (chunks : List ByteArray)
-    (h : jsonWithTheoremFalse chunks) :
-    ∃ e, (do
-      let pre ← builtinPreludeE
-      let r ← parseChunks chunks
-      let ds := preparePrelude pre r.decls
-      checkDecls .verified pins ds) = .error e := by
-  exact @ConLeche.no_False_declaration M (setTheory_of_ZFC_model M hZFC hInacc) pins chunks h
+    {file : String} {fs : FS} {b : ByteArray}
+    (h : ModelIO.CanGive (Driver.runArgs ["--", file]) fs 0) (hb : fs.file file = some b)
+    (hF : jsonWithTheoremFalse [b]) : False := by
+  exact @main_no_False M (setTheory_of_ZFC_model M hZFC hInacc) file fs b h hb hF
 
 /--
 info: 'ConLecheBridge.no_False_declaration_first_order' depends on axioms: [propext,
