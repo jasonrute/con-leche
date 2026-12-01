@@ -69,7 +69,7 @@ noncomputable def tagUnion (X Y : V) : V :=
 
 theorem tagUnion_mem {w : Nat} (hw : w ≠ 0) {X Y : V} (hX : X ∈ˢ (tg w : V))
     (hY : Y ∈ˢ (tg w : V)) : tagUnion X Y ∈ˢ (tg w : V) := by
-  have hU := tg_isTGUniverse (V := V) hw
+  have hU := tg_isUniverse (V := V) hw
   have he : (empty : V) ∈ˢ (tg w : V) := empty_mem_tg w
   have hu : (unitSet : V) ∈ˢ (tg w : V) := unitSet_mem_tg w
   exact hU.binUnion_mem he
@@ -144,7 +144,7 @@ theorem teleBoundS_mem {w : Nat} (hw : w ≠ 0) (ord : Nat → Bool)
     unfold teleBound
     refine tagUnion_mem hw (smallGuard_mem hw _) ?_
     split
-    · exact (tg_isTGUniverse hw).famUnion_mem (smallGuard_mem hw _) fun a _ =>
+    · exact (tg_isUniverse hw).famUnion_mem (smallGuard_mem hw _) fun a _ =>
         teleBoundS_mem hw ord Af Dom hs (l + 1) n _
     · exact teleBoundS_mem hw ord Af Dom hs (l + 1) n _
 
@@ -217,7 +217,7 @@ theorem teleBoundS_support {w : Nat} {ord : Nat → Bool} {Af : Nat → List V �
     | nil => exact hfit.elim
     | cons a fs =>
     obtain ⟨ha, hfit'⟩ := hfit
-    have haw : SmallAt w a := fun hw => (tg_isTGUniverse hw).transitive (hdom hs hs hRs hw) ha
+    have haw : SmallAt w a := fun hw => (tg_isUniverse hw).transitive (hdom hs hs hRs hw) ha
     obtain ⟨B0, g0, hB0, hg0, hs0⟩ := hacc hs hs hRs a haw ha
     have hRa : R hs hs ∧ a ∈ˢ Dom l pre hs ∧ a ∈ˢ Dom l pre hs := ⟨hRs, ha, ha⟩
     obtain ⟨B1, g1, hB1, hg1, hs1⟩ :=

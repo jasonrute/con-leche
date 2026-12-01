@@ -56,7 +56,7 @@ theorem subset_finUnion {f : Nat → V} : ∀ {n i : Nat}, i < n → f i ⊆ˢ f
 theorem finUnionS_mem {w' : Nat} (hw : w' ≠ 0) {f : Nat → V} :
     ∀ {n : Nat}, (∀ i, i < n → f i ∈ˢ (tg w' : V)) → finUnion f n ∈ˢ (tg w' : V)
   | 0, _ => empty_mem_tg w'
-  | n + 1, h => (tg_isTGUniverse hw).binUnion_mem (empty_mem_tg w')
+  | n + 1, h => (tg_isUniverse hw).binUnion_mem (empty_mem_tg w')
       (finUnionS_mem hw fun i hi => h i (by omega)) (h n (by omega))
 
 namespace LfpDatum
