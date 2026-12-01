@@ -524,7 +524,8 @@ theorem lfpFamIn_congr {F' : V} (hF : ∀ X, X ∈ˢ famSpaceIn C I → app F X 
     congr 1
     apply SetTheory.ext
     intro x
-    rw [mem_sep, mem_sep]
+    rw [mem_sepF, mem_sepF]
+    simp only [realize_lfpFibreF]
     constructor
     · rintro ⟨-, hx⟩
       have hx' : ∀ X, IsClosedFamIn C I F' X → x ∈ˢ app X i :=
