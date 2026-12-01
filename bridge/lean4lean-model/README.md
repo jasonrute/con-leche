@@ -84,8 +84,10 @@ and strong limitness exactly as described above.
   structure-level predicate `Mem M`.
 
 * `ZFC : LSet.Theory` — ZFC as a first-order theory in `LSet`: the
-  seven axioms as `Sentence`s (`extensionality`, `emptySet`,
-  `pairing`, `unionAxiom`, `powerSet`, `infinity`, `foundation`) plus
+  eight axioms as `Sentence`s (`extensionality`, `emptySet`,
+  `pairing`, `unionAxiom`, `powerSet`, `infinity`, `foundation`,
+  `choice` — the last in pair-free transversal form
+  `∀A, (∀B ∈ A, ∃y, y ∈ B) → ∃C, ∀B ∈ A, ∃!y, y ∈ B ∧ y ∈ C`) plus
   the separation and replacement **schemas** as sets of sentences
   (`sepSchema`, `repSchema`, one sentence per formula with
   parameters).

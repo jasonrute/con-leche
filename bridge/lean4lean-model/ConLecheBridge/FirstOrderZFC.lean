@@ -13,10 +13,11 @@ machinery:
 
 * `LSet` is the first-order language of pure set theory `L = {∈}` —
   one binary relation symbol, no function symbols;
-* `ZFC` is the first-order theory of ZFC in `LSet`: the seven axioms
+* `ZFC` is the first-order theory of ZFC in `LSet`: the eight axioms
   (extensionality, empty set, pairing, union, power set, infinity,
-  foundation) as `Sentence`s, plus the separation and replacement
-  **schemas** as sets of sentences, one per formula with parameters;
+  foundation, choice) as `Sentence`s, plus the separation and
+  replacement **schemas** as sets of sentences, one per formula with
+  parameters;
 * `inacc n` is the sentence "there exist `n` nested Grothendieck
   universes" (the first-order clauses of `ConLeche.IsUniverse`), and
   `ZFCInacc = ZFC ∪ { inacc n | n ∈ ω }` is ZFC with
@@ -170,6 +171,32 @@ def infinity : LSet.Sentence :=
         ((memF w z).iff (disj (memF w y) (Term.bdEqual w y)))))
   body.all.ex.all.all.ex.ex
 
+/-- **Axiom of choice**, transversal form:
+`∀A, (∀B ∈ A, ∃y, y ∈ B) → ∃C, ∀B ∈ A, ∃!y, y ∈ B ∧ y ∈ C` — every
+family `A` of nonempty sets has a *transversal*: a set `C` meeting each
+member of `A` in exactly one element.  Stated pair-free (no ordered
+pairs in the conclusion); over ZF it is equivalent to the usual
+choice-function form. -/
+def choice : LSet.Sentence :=
+  -- antecedent, free variable `&0 = A`: `∀B ∈ A, ∃y, y ∈ B`
+  let ante : LSet.BoundedFormula Empty 1 :=
+    ((memF (&1 : LSet.Term (Empty ⊕ Fin 2)) (&0 : LSet.Term (Empty ⊕ Fin 2))).imp
+      ((memF (&2 : LSet.Term (Empty ⊕ Fin 3)) (&1 : LSet.Term (Empty ⊕ Fin 3))).ex)).all
+  -- consequent, free variable `&0 = A`: `∃C, ∀B ∈ A, ∃!y, y ∈ B ∧ y ∈ C`
+  let cons : LSet.BoundedFormula Empty 1 :=
+    let phi : LSet.BoundedFormula Empty 4 :=
+      conj (memF (&3 : LSet.Term (Empty ⊕ Fin 4)) (&2 : LSet.Term (Empty ⊕ Fin 4)))
+        (memF (&3 : LSet.Term (Empty ⊕ Fin 4)) (&1 : LSet.Term (Empty ⊕ Fin 4)))
+    let phi' : LSet.BoundedFormula Empty 5 :=
+      conj (memF (&4 : LSet.Term (Empty ⊕ Fin 5)) (&2 : LSet.Term (Empty ⊕ Fin 5)))
+        (memF (&4 : LSet.Term (Empty ⊕ Fin 5)) (&1 : LSet.Term (Empty ⊕ Fin 5)))
+    let inner : LSet.BoundedFormula Empty 4 :=
+      (phi'.imp (Term.bdEqual (&4 : LSet.Term (Empty ⊕ Fin 5))
+        (&3 : LSet.Term (Empty ⊕ Fin 5)))).all
+    let exUn : LSet.BoundedFormula Empty 3 := (conj phi inner).ex
+    ((memF (&2 : LSet.Term (Empty ⊕ Fin 3)) (&0 : LSet.Term (Empty ⊕ Fin 3))).imp exUn).all.ex
+  (ante.imp cons).all
+
 /-! ## The separation and replacement schemas -/
 
 /-- One instance of the separation schema: for `φ` a formula with `n`
@@ -255,10 +282,10 @@ def sepSchema : Set LSet.Sentence :=
 def repSchema : Set LSet.Sentence :=
   { repInst n φ | (n : ℕ) (φ : LSet.BoundedFormula (Fin (n + 2)) 0) }
 
-/-- **The first-order theory ZFC** in `L = {∈}`: the seven axioms plus
-the separation and replacement schemas. -/
+/-- **The first-order theory ZFC** in `L = {∈}`: the eight axioms
+(including `choice`) plus the separation and replacement schemas. -/
 def ZFC : LSet.Theory :=
-  { extensionality, emptySet, pairing, unionAxiom, powerSet, infinity, foundation }
+  { extensionality, emptySet, pairing, unionAxiom, powerSet, infinity, foundation, choice }
     ∪ sepSchema ∪ repSchema
 
 /-! ## ZFC + `{n inaccessibles | n ∈ ω}`, as nested Grothendieck universes -/
